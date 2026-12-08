@@ -869,7 +869,6 @@ table.mistake-table th, table.mistake-table td{ padding:8px 6px; }
 </div>
 <div class="field-block">
 <fieldset>
-<legend>出題範囲を選ぶ</legend>
 <div class="pill-group" id="chunkGroup">
 <input type="radio" name="chunk" id="chunk20" value="20" checked>
 <label for="chunk20">20語</label>
@@ -895,12 +894,11 @@ table.mistake-table th, table.mistake-table td{ padding:8px 6px; }
 </div>
 <p class="custom-range-remember" id="customRangeRemember" hidden>※前回入力した番号を記憶しています</p>
 </div>
-<p class="summary-line" id="summaryText"></p>
+<p class="summary-line" id="summaryText" hidden></p>
 </div>
 
 <div class="field-block">
 <fieldset>
-<legend>出題数を選ぶ</legend>
 <div class="pill-group" id="countGroup">
 <input type="radio" name="count" id="count10" value="10">
 <label for="count10">10問</label>
@@ -917,7 +915,6 @@ table.mistake-table th, table.mistake-table td{ padding:8px 6px; }
 
 <div class="field-block">
 <fieldset>
-<legend>解答モードを選ぶ</legend>
 <div class="pill-group" id="modeGroup">
 <input type="radio" name="mode" id="modeTimed7" value="timed7" checked>
 <label for="modeTimed7">7秒</label>
@@ -1017,7 +1014,6 @@ table.mistake-table th, table.mistake-table td{ padding:8px 6px; }
 
 <div class="field-block" id="weakControls" style="margin-top:22px;">
 <fieldset>
-<legend>1セットの問題数</legend>
 <div class="pill-group" id="weakSizeGroup">
 <input type="radio" name="weakSize" id="weakSize30" value="30" checked>
 <label for="weakSize30">30問</label>
@@ -1030,7 +1026,6 @@ table.mistake-table th, table.mistake-table td{ padding:8px 6px; }
 
 <div class="field-block">
 <fieldset>
-<legend>解答モードを選ぶ</legend>
 <div class="pill-group" id="weakModeGroup">
 <input type="radio" name="weakMode" id="weakModeTimed7" value="timed7" checked>
 <label for="weakModeTimed7">7秒</label>
