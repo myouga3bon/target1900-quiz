@@ -655,6 +655,26 @@ filter:drop-shadow(0 0 4px rgba(255,255,255,.8));
 100%{ transform:scale(0.5) rotate(6deg); opacity:0; }
 }
 
+.mini-sparkle-layer{
+position:fixed;
+inset:0;
+pointer-events:none;
+overflow:hidden;
+z-index:49;
+}
+.mini-sparkle-piece{
+position:absolute;
+opacity:0;
+line-height:1;
+animation:mini-sparkle-pop .7s ease-out forwards;
+filter:drop-shadow(0 0 3px rgba(255,255,255,.75));
+}
+@keyframes mini-sparkle-pop{
+0%{ transform:scale(0) rotate(0deg); opacity:0; }
+35%{ transform:scale(1.15) rotate(14deg); opacity:1; }
+100%{ transform:scale(0.55) rotate(-8deg); opacity:0; }
+}
+
 .report-link-row{
 display:flex;
 justify-content:flex-end;
@@ -1303,71 +1323,67 @@ return window._audioCtx;
 }catch(e){ return null; }
 }
 function playCorrectSound(){
-/* 正解＝「キラリン」。高音のベルが一瞬で上に跳ねて、きらめく倍音が重なる */
+/* 正解＝フリックリーディングと同じ「キラ・リン」。短い2音のあと、高い音を長めに響かせる */
 const ctx = getAudioCtx();
 if(!ctx) return;
 try{
 const now = ctx.currentTime;
-const bell = ctx.createOscillator();
-const bellGain = ctx.createGain();
-bell.type = 'sine';
-bell.frequency.setValueAtTime(1046.5, now);
-bell.frequency.exponentialRampToValueAtTime(1568.0, now+0.07);
-bellGain.gain.setValueAtTime(0.0001, now);
-bellGain.gain.exponentialRampToValueAtTime(0.3, now+0.015);
-bellGain.gain.exponentialRampToValueAtTime(0.0001, now+0.28);
-bell.connect(bellGain).connect(ctx.destination);
-bell.start(now); bell.stop(now+0.3);
-
-const sparkle = ctx.createOscillator();
-const sparkleGain = ctx.createGain();
-sparkle.type = 'sine';
-sparkle.frequency.setValueAtTime(2793.0, now+0.03);
-sparkleGain.gain.setValueAtTime(0.0001, now+0.03);
-sparkleGain.gain.exponentialRampToValueAtTime(0.12, now+0.045);
-sparkleGain.gain.exponentialRampToValueAtTime(0.0001, now+0.22);
-sparkle.connect(sparkleGain).connect(ctx.destination);
-sparkle.start(now+0.03); sparkle.stop(now+0.24);
+[[1976,0,.18,.09],[2637,.075,.18,.09],[3951,.15,.7,.11]].forEach(([f,dt,len,v])=>{
+const t = now + dt;
+[[f,v],[f*2.01,v*.3]].forEach(([fr,vv])=>{
+const osc = ctx.createOscillator();
+const gain = ctx.createGain();
+osc.type = 'sine';
+osc.frequency.value = fr;
+gain.gain.setValueAtTime(0.0001, t);
+gain.gain.exponentialRampToValueAtTime(vv, t+0.008);
+gain.gain.exponentialRampToValueAtTime(0.0001, t+len);
+osc.connect(gain).connect(ctx.destination);
+osc.start(t); osc.stop(t+len+0.05);
+});
+});
 }catch(e){}
 }
 function playWrongSound(){
-/* 不正解＝「ポヨン」。やわらかいサイン波がゆるく弾んで沈む、バズーっとしない音 */
+/* 不正解＝フリックリーディングと同じ「ブー」。少しひかえめな音量にしてある */
 const ctx = getAudioCtx();
 if(!ctx) return;
 try{
 const now = ctx.currentTime;
+[[170,.058,'sine'],[340,.016,'triangle']].forEach(([f,v,ty])=>{
 const osc = ctx.createOscillator();
 const gain = ctx.createGain();
-osc.type = 'sine';
-osc.frequency.setValueAtTime(330, now);
-osc.frequency.exponentialRampToValueAtTime(180, now+0.09);
-osc.frequency.exponentialRampToValueAtTime(260, now+0.16);
-osc.frequency.exponentialRampToValueAtTime(150, now+0.32);
+osc.type = ty;
+osc.frequency.setValueAtTime(f, now);
+osc.frequency.linearRampToValueAtTime(f*0.82, now+0.32);
 gain.gain.setValueAtTime(0.0001, now);
-gain.gain.exponentialRampToValueAtTime(0.22, now+0.02);
+gain.gain.exponentialRampToValueAtTime(v, now+0.03);
+gain.gain.setValueAtTime(v, now+0.16);
 gain.gain.exponentialRampToValueAtTime(0.0001, now+0.36);
 osc.connect(gain).connect(ctx.destination);
-osc.start(now); osc.stop(now+0.38);
+osc.start(now); osc.stop(now+0.4);
+});
 }catch(e){}
 }
 function playPerfectFanfare(){
-/* 全問正解＝「キラキラキラ〜」。高音のきらめきが連続で駆け上がる */
+/* 全問正解＝「キラ・キラ・リン」。キラがもう一度重なってから、高い音が長く響く */
 const ctx = getAudioCtx();
 if(!ctx) return;
 try{
 const now = ctx.currentTime;
-const notes = [1046.5, 1318.5, 1568.0, 1760.0, 2093.0, 2637.0, 3136.0];
-notes.forEach((freq,i)=>{
-const t = now + i*0.09;
+[[1976,0,.16,.085],[2637,.075,.16,.085],[1976,.15,.16,.09],[2637,.225,.16,.09],[3951,.3,.75,.12]].forEach(([f,dt,len,v])=>{
+const t = now + dt;
+[[f,v],[f*2.01,v*.3]].forEach(([fr,vv])=>{
 const osc = ctx.createOscillator();
 const gain = ctx.createGain();
 osc.type = 'sine';
-osc.frequency.setValueAtTime(freq, t);
+osc.frequency.value = fr;
 gain.gain.setValueAtTime(0.0001, t);
-gain.gain.exponentialRampToValueAtTime(0.22, t+0.015);
-gain.gain.exponentialRampToValueAtTime(0.0001, t+0.3);
+gain.gain.exponentialRampToValueAtTime(vv, t+0.008);
+gain.gain.exponentialRampToValueAtTime(0.0001, t+len);
 osc.connect(gain).connect(ctx.destination);
-osc.start(t); osc.stop(t+0.32);
+osc.start(t); osc.stop(t+len+0.05);
+});
 });
 }catch(e){}
 }
@@ -1411,6 +1427,24 @@ el.style.animationDelay = (Math.random()*0.6)+'s';
 layer.appendChild(el);
 }
 setTimeout(()=>layer.remove(), 1900);
+}
+function launchMiniSparkle(){
+/* 正解のたびに小さく光る「キラッ」演出（全問正解の大きな演出とは別） */
+if(prefersReducedMotion()) return;
+const layer = document.createElement('div');
+layer.className = 'mini-sparkle-layer';
+document.body.appendChild(layer);
+for(let i=0;i<5;i++){
+const el = document.createElement('span');
+el.className = 'mini-sparkle-piece';
+el.textContent = '✨';
+el.style.left = (38+Math.random()*24)+'%';
+el.style.top = (28+Math.random()*22)+'%';
+el.style.fontSize = (13+Math.random()*9)+'px';
+el.style.animationDelay = (Math.random()*0.15)+'s';
+layer.appendChild(el);
+}
+setTimeout(()=>layer.remove(), 900);
 }
 
 function shuffle(arr){
@@ -1870,6 +1904,7 @@ if(isCorrect){
 correctCount++;
 if(isWeakMode) weakSessionCorrectOnce.add(word.no);
 playCorrectSound();
+launchMiniSparkle();
 updateStatsDisplay();
 // correct answers always move on automatically, in every mode
 setTimeout(nextQuestion, 550);
