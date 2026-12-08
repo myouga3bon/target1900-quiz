@@ -95,6 +95,7 @@ padding:18px;
 box-shadow:var(--shadow);
 }
 .card + .card{ margin-top:14px; }
+.gauge-card{ padding:14px 16px; }
 
 fieldset{ border:none; margin:0; padding:0; min-width:0; }
 .field-block + .field-block{ margin-top:22px; }
@@ -269,16 +270,16 @@ color:var(--ink-soft);
 margin:0 0 4px;
 }
 .gauge-card-sub{
-font-size:12px;
+font-size:11px;
 color:var(--ink-soft);
-margin:0 0 12px;
+margin:0 0 6px;
 }
 .gauge-legend{
 display:flex;
 gap:14px;
-font-size:11px;
+font-size:10.5px;
 color:var(--ink-soft);
-margin-bottom:10px;
+margin-bottom:5px;
 }
 .gauge-legend span{ display:inline-flex; align-items:center; gap:4px; }
 .gauge-legend-dot{
@@ -293,12 +294,13 @@ flex:0 0 auto;
 .gauge-list{
 display:flex;
 flex-direction:column;
-gap:10px;
+gap:3px;
 }
 .gauge-row{
 display:flex;
 align-items:center;
-gap:8px;
+gap:6px;
+line-height:1.1;
 }
 .gauge-range-label{
 flex:0 0 72px;
@@ -323,13 +325,13 @@ min-width:0;
 }
 .gauge-item-label{
 flex:0 0 auto;
-font-size:10.5px;
+font-size:9.5px;
 font-weight:700;
 color:var(--ink-soft);
 }
 .gauge-track{
 flex:1 1 auto;
-height:7px;
+height:5px;
 border-radius:999px;
 background:var(--surface-alt);
 overflow:hidden;
@@ -344,11 +346,11 @@ transition:width .25s ease;
 .gauge-fill-3{ background:var(--gauge-fill); }
 .gauge-item-count{
 flex:0 0 auto;
-font-size:10px;
+font-size:9px;
 color:var(--ink-soft);
 font-variant-numeric:tabular-nums;
 white-space:nowrap;
-min-width:38px;
+min-width:34px;
 text-align:right;
 }
 
@@ -841,7 +843,6 @@ table.mistake-table th, table.mistake-table td{ padding:8px 6px; }
 <header class="app-header">
 <span class="eyebrow">旺文社『英単語ターゲット1900』[6訂版]準拠</span>
 <h1 class="app-title">TARGET 1900 単語テスト</h1>
-<p class="app-sub">範囲・出題数・解答モードを選んで、六択でテンポよく復習できます。</p>
 </header>
 
 <svg class="brush-divider" viewBox="0 0 600 10" preserveAspectRatio="none" aria-hidden="true">
@@ -922,7 +923,6 @@ table.mistake-table th, table.mistake-table td{ padding:8px 6px; }
 <label for="modeNormal">マイペース</label>
 </div>
 </fieldset>
-<p class="mode-hint">7秒／5秒／3秒判断モードは、1問ごとに制限時間内に六択から選ぶ瞬発力トレーニングです。時間切れは不正解として扱われます。</p>
 </div>
 
 <button type="button" class="btn btn-primary" id="startBtn">この範囲でテストを始める</button>
