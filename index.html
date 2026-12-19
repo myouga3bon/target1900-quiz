@@ -387,6 +387,32 @@ margin-top:22px;
 }
 .btn-row .btn{ flex:1 1 200px; }
 
+.btn-reverse{
+display:flex;
+align-items:center;
+justify-content:center;
+gap:8px;
+width:100%;
+font:inherit;
+padding:10px 14px;
+border-radius:12px;
+border:1px solid var(--border);
+background:var(--surface-alt);
+color:var(--ink-soft);
+cursor:pointer;
+transition:background .15s ease, border-color .15s ease, color .15s ease;
+}
+.btn-reverse:hover{ border-color:var(--accent); }
+.btn-reverse .reverse-icon{ font-size:15px; line-height:1; }
+.btn-reverse .reverse-label{ font-weight:700; font-size:13px; }
+.btn-reverse .reverse-sub{ font-weight:500; font-size:11px; color:var(--ink-soft); }
+.btn-reverse.active{
+background:var(--accent-soft);
+border-color:var(--accent-strong);
+color:var(--accent-strong);
+}
+.btn-reverse.active .reverse-sub{ color:var(--accent-strong); }
+
 /* Quiz screen */
 .quiz-topline{
 display:flex;
@@ -474,6 +500,11 @@ line-height:1.25;
 margin:0;
 text-wrap:balance;
 color:var(--ink);
+}
+.word-text.is-meaning{
+font-size:clamp(17px,5.2vw,23px);
+font-weight:800;
+line-height:1.35;
 }
 .options{
 display:grid;
@@ -928,6 +959,14 @@ table.mistake-table th, table.mistake-table td{ padding:8px 6px; }
 </fieldset>
 </div>
 
+<div class="field-block">
+<button type="button" class="btn-reverse" id="reverseModeBtn" aria-pressed="false">
+<span class="reverse-icon">🔁</span>
+<span class="reverse-label">逆モード</span>
+<span class="reverse-sub">（意味から単語を選ぶ・8択）</span>
+</button>
+</div>
+
 <button type="button" class="btn btn-primary" id="startBtn">この範囲でテストを始める</button>
 </div>
 
@@ -957,7 +996,7 @@ table.mistake-table th, table.mistake-table td{ padding:8px 6px; }
 
 <div class="word-panel">
 <span class="word-no" id="wordNo">No.1</span>
-<p class="word-prompt">この単語の意味を選んでください</p>
+<p class="word-prompt" id="wordPrompt">この単語の意味を選んでください</p>
 <p class="word-text" id="wordText">create</p>
 </div>
 
@@ -1061,7 +1100,8 @@ const TOTAL_WORDS = 1900;
 
 const $ = id => document.getElementById(id);
 const NUM_CHOICES = 6;
-const CIRCLED = ['①','②','③','④','⑤','⑥'];
+const REVERSE_NUM_CHOICES = 8;
+const CIRCLED = ['①','②','③','④','⑤','⑥','⑦','⑧'];
 const TIME_LIMITS = {timed3:3000, timed5:5000, timed7:7000};
 function modeLabel(m){
 if(m==='timed3') return '3秒';
@@ -1092,6 +1132,8 @@ let wrongCount = 0;
 let mistakes = {};
 let scheduledRepeat = new Set();
 let positionCounts = new Array(NUM_CHOICES).fill(0);
+let reverseMode = false; // false: 単語→意味(6択) / true: 意味→単語(8択)
+let CHOICE_COUNT = NUM_CHOICES;
 let answered = false;
 let currentOptions = null;
 let selectedRangeInfo = null;
@@ -1298,12 +1340,18 @@ quizQueue = shuffle(list.map(e=>e.word)).slice(0, effective);
 weakSessionWordNos = Array.from(new Set(quizQueue.map(w=>w.no)));
 weakSessionCorrectOnce = new Set();
 isWeakMode = true;
+reverseMode = false; // 苦手トレーニングは常に通常方向（単語→意味）
+CHOICE_COUNT = NUM_CHOICES;
+if($('reverseModeBtn')){
+$('reverseModeBtn').classList.remove('active');
+$('reverseModeBtn').setAttribute('aria-pressed', 'false');
+}
 currentIndex = 0;
 correctCount = 0;
 wrongCount = 0;
 mistakes = {};
 scheduledRepeat = new Set();
-positionCounts = new Array(NUM_CHOICES).fill(0);
+positionCounts = new Array(CHOICE_COUNT).fill(0);
 selectedRangeInfo = {label:`苦手単語トレーニング（${effective}問／苦手単語${list.length}語中）`};
 requestedCount = effective;
 answerMode = document.querySelector('input[name="weakMode"]:checked').value;
@@ -1526,7 +1574,7 @@ const tbody = document.createElement('tbody');
 todays.forEach(r=>{
 const tr = document.createElement('tr');
 tr.innerHTML =
-`<td>${r.timeStr}</td><td></td><td>${modeLabel(r.answerMode || (r.timedMode ? 'timed3' : 'normal'))}</td>` +
+`<td>${r.timeStr}</td><td></td><td>${modeLabel(r.answerMode || (r.timedMode ? 'timed3' : 'normal'))}${r.reverseMode ? '（逆）' : ''}</td>` +
 `<td class="report-score">${r.score}点</td>`;
 tr.children[1].textContent = r.rangeLabel;
 tbody.appendChild(tr);
@@ -1742,46 +1790,50 @@ positionCounts[choice]++;
 return choice;
 }
 
-function getDistractors(word, count){
+function getDistractors(word, count, field){
 // No part-of-speech data is available for this word list, so distractors
-// are ranked by how similar their Japanese meaning text is to the target
-// word's meaning (shared kana/kanji substrings) — this tends to surface
-// plausible near-misses (同じ分野・似た訳語) rather than wildly unrelated
-// words. A touch of randomness keeps repeated attempts from always
-// showing the identical five options.
+// are always ranked by how similar their Japanese meaning text is to the
+// target word's meaning (shared kana/kanji substrings) — this tends to
+// surface plausible near-misses (同じ分野・似た訳語) rather than wildly
+// unrelated words, whichever field (meaning or word) is actually shown
+// as the answer choice. A touch of randomness keeps repeated attempts
+// from always showing the identical options.
+field = field || 'm';
 const scored = WORDS
 .filter(w => w.no!==word.no && w.m!==word.m)
 .map(w => ({ w, s: meaningSimilarity(word.m, w.m) + Math.random()*0.75 }));
 scored.sort((a,b) => b.s - a.s);
 
 const out = [];
-const seen = new Set([word.m]);
+const seen = new Set([word[field]]);
 const topPool = shuffle(scored.slice(0, Math.max(count*4, 24)).map(x=>x.w));
 for(const w of topPool){
 if(out.length>=count) break;
-if(seen.has(w.m)) continue;
-seen.add(w.m);
-out.push(w.m);
+if(seen.has(w[field])) continue;
+seen.add(w[field]);
+out.push(w[field]);
 }
 // fall back to any remaining word in the full list, in case the top pool
 // was too small (near-duplicate meanings, etc.) to fill every slot
 if(out.length<count){
 for(const w of shuffle(WORDS.filter(w=>w.no!==word.no))){
 if(out.length>=count) break;
-if(seen.has(w.m)) continue;
-seen.add(w.m); out.push(w.m);
+if(seen.has(w[field])) continue;
+seen.add(w[field]); out.push(w[field]);
 }
 }
 return out;
 }
 
 function buildOptions(word){
-const distractors = getDistractors(word, NUM_CHOICES-1);
+const field = reverseMode ? 'w' : 'm';
+const n = CHOICE_COUNT;
+const distractors = getDistractors(word, n-1, field);
 const correctPos = pickBalancedPosition();
-const options = new Array(NUM_CHOICES);
-options[correctPos] = word.m;
+const options = new Array(n);
+options[correctPos] = word[field];
 let di = 0;
-for(let i=0;i<NUM_CHOICES;i++){
+for(let i=0;i<n;i++){
 if(i!==correctPos){ options[i] = distractors[di++]; }
 }
 return {options, correctPos};
@@ -1789,6 +1841,7 @@ return {options, correctPos};
 
 function startQuiz(){
 isWeakMode = false;
+CHOICE_COUNT = reverseMode ? REVERSE_NUM_CHOICES : NUM_CHOICES;
 getAudioCtx(); // warm up audio on a user gesture so later auto sounds can play
 const {pool, range} = getSelectedPool();
 const reqCount = parseInt(document.querySelector('input[name="count"]:checked').value, 10);
@@ -1799,7 +1852,7 @@ correctCount = 0;
 wrongCount = 0;
 mistakes = {};
 scheduledRepeat = new Set();
-positionCounts = new Array(NUM_CHOICES).fill(0);
+positionCounts = new Array(CHOICE_COUNT).fill(0);
 selectedRangeInfo = range;
 requestedCount = reqCount;
 answerMode = document.querySelector('input[name="mode"]:checked').value;
@@ -1847,13 +1900,16 @@ currentOptions = buildOptions(word);
 $('qNumber').textContent = `第${currentIndex+1}問`;
 updateStatsDisplay();
 $('wordNo').textContent = `No.${word.no}`;
-$('wordText').textContent = word.w;
+if($('wordPrompt')) $('wordPrompt').textContent = reverseMode ? 'この意味の単語を選んでください' : 'この単語の意味を選んでください';
+$('wordText').textContent = reverseMode ? word.m : word.w;
+$('wordText').classList.toggle('is-meaning', reverseMode);
 
 const pct = Math.round((currentIndex/quizQueue.length)*100);
 $('progressBar').style.width = pct+'%';
 
 const container = $('optionsContainer');
 container.innerHTML = '';
+container.style.gridTemplateRows = `repeat(${Math.ceil(currentOptions.options.length/2)}, auto)`;
 currentOptions.options.forEach((text, i)=>{
 const btn = document.createElement('button');
 btn.type = 'button';
@@ -1900,7 +1956,9 @@ $('answerCallout').hidden = false;
 }
 
 function finalizeAnswer(word, isCorrect){
-recordClearProgress(word, answerMode, isCorrect);
+// 仕上がり度ゲージは「単語→意味」の通常方向の習熟を示すものなので、
+// 逆モード（意味→単語）の結果はここに混ぜない
+if(!reverseMode) recordClearProgress(word, answerMode, isCorrect);
 if(isCorrect){
 correctCount++;
 if(isWeakMode) weakSessionCorrectOnce.add(word.no);
@@ -1990,7 +2048,7 @@ const score = totalAsked ? Math.round((correctCount/totalAsked)*100) : 0;
 $('scorePct').textContent = score;
 $('resultDetail').innerHTML =
 `範囲: <strong>${selectedRangeInfo ? selectedRangeInfo.label : ''}</strong><br>` +
-`解答モード: <strong>${modeLabel(answerMode)}</strong><br>` +
+`解答モード: <strong>${modeLabel(answerMode)}${reverseMode ? '（逆モード・意味→単語）' : ''}</strong><br>` +
 `正解 <strong>${correctCount}</strong> ／ 出題 <strong>${totalAsked}</strong>（のべ・復習分を含む）`;
 
 const noteEl = $('weakGraduateNote');
@@ -2016,6 +2074,7 @@ timeStr: timeStrOf(now),
 rangeLabel: selectedRangeInfo ? selectedRangeInfo.label : '',
 timedMode: timedMode,
 answerMode: answerMode,
+reverseMode: reverseMode,
 correct: correctCount,
 total: totalAsked,
 score: score,
@@ -2087,6 +2146,11 @@ $('customStart').focus();
 document.querySelectorAll('input[name="count"]').forEach(el=>{
 el.addEventListener('change', updateSelectionSummary);
 });
+$('reverseModeBtn').addEventListener('click', ()=>{
+reverseMode = !reverseMode;
+$('reverseModeBtn').classList.toggle('active', reverseMode);
+$('reverseModeBtn').setAttribute('aria-pressed', String(reverseMode));
+});
 $('startBtn').addEventListener('click', startQuiz);
 $('nextBtn').addEventListener('click', nextQuestion);
 $('retryBtn').addEventListener('click', ()=>{ if(isWeakMode) startWeakTraining(); else startQuiz(); });
@@ -2122,6 +2186,7 @@ customStart: $('customStart').value,
 customEnd: $('customEnd').value,
 count: document.querySelector('input[name="count"]:checked') ? document.querySelector('input[name="count"]:checked').value : '20',
 mode: document.querySelector('input[name="mode"]:checked') ? document.querySelector('input[name="mode"]:checked').value : 'normal',
+reverseMode: reverseMode,
 },
 quiz: (currentScreen==='quiz' || currentScreen==='result') ? {
 queueNos: quizQueue.map(w=>w.no),
@@ -2129,6 +2194,8 @@ currentIndex, correctCount, wrongCount,
 mistakes: Object.fromEntries(Object.entries(mistakes).map(([k,v])=>[k, v.count])),
 scheduledRepeat: Array.from(scheduledRepeat),
 positionCounts: positionCounts.slice(),
+choiceCount: CHOICE_COUNT,
+reverseMode: reverseMode,
 requestedCount,
 timedMode,
 answerMode,
@@ -2159,6 +2226,11 @@ const countEl = document.querySelector(`input[name="count"][value="${data.setup.
 if(countEl) countEl.checked = true;
 const modeEl = document.querySelector(`input[name="mode"][value="${data.setup.mode}"]`);
 if(modeEl) modeEl.checked = true;
+reverseMode = !!data.setup.reverseMode;
+if($('reverseModeBtn')){
+$('reverseModeBtn').classList.toggle('active', reverseMode);
+$('reverseModeBtn').setAttribute('aria-pressed', String(reverseMode));
+}
 updateSelectionSummary();
 
 if((data.screen==='quiz' || data.screen==='result') && data.quiz && data.quiz.queueNos && data.quiz.queueNos.length){
@@ -2172,7 +2244,13 @@ const word = WORDS.find(w=>w.no===parseInt(no,10));
 if(word) mistakes[no] = {word, count};
 });
 scheduledRepeat = new Set(data.quiz.scheduledRepeat || []);
-positionCounts = data.quiz.positionCounts || new Array(NUM_CHOICES).fill(0);
+reverseMode = !!data.quiz.reverseMode;
+CHOICE_COUNT = data.quiz.choiceCount || (reverseMode ? REVERSE_NUM_CHOICES : NUM_CHOICES);
+if($('reverseModeBtn')){
+$('reverseModeBtn').classList.toggle('active', reverseMode);
+$('reverseModeBtn').setAttribute('aria-pressed', String(reverseMode));
+}
+positionCounts = data.quiz.positionCounts || new Array(CHOICE_COUNT).fill(0);
 requestedCount = data.quiz.requestedCount || 20;
 answerMode = data.quiz.answerMode || (data.quiz.timedMode ? 'timed3' : 'normal');
 timedMode = answerMode !== 'normal';
