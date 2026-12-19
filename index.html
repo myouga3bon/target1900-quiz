@@ -33,6 +33,9 @@
 --danger-ink:#5C1512;
 --gold:#6E6670;
 --gauge-fill:#8ED4EC;
+--sky-soft:#E4F6FB;
+--sky:#8ED4EC;
+--sky-strong:#1C87AE;
 --shadow: 0 1px 2px rgba(80,55,65,.08), 0 10px 26px rgba(80,55,65,.12);
 }
 
@@ -387,31 +390,45 @@ margin-top:22px;
 }
 .btn-row .btn{ flex:1 1 200px; }
 
+.start-row{
+display:flex;
+align-items:center;
+gap:8px;
+margin-top:16px;
+}
+.start-row .btn-primary{
+flex:1 1 auto;
+width:auto;
+margin-top:0;
+}
+
 .btn-reverse{
 display:flex;
 align-items:center;
 justify-content:center;
-gap:8px;
-width:100%;
+gap:4px;
+flex:0 0 auto;
+height:22px;
 font:inherit;
-padding:10px 14px;
-border-radius:12px;
-border:1px solid var(--border);
-background:var(--surface-alt);
-color:var(--ink-soft);
+font-weight:700;
+font-size:11px;
+padding:0 12px;
+border-radius:10px;
+border:1px solid var(--sky);
+background:var(--sky-soft);
+color:var(--sky-strong);
 cursor:pointer;
+white-space:nowrap;
 transition:background .15s ease, border-color .15s ease, color .15s ease;
 }
-.btn-reverse:hover{ border-color:var(--accent); }
-.btn-reverse .reverse-icon{ font-size:15px; line-height:1; }
-.btn-reverse .reverse-label{ font-weight:700; font-size:13px; }
-.btn-reverse .reverse-sub{ font-weight:500; font-size:11px; color:var(--ink-soft); }
+.btn-reverse:hover{ border-color:var(--sky-strong); }
+.btn-reverse .reverse-icon{ font-size:12px; line-height:1; }
+.btn-reverse .reverse-label{ font-weight:700; font-size:11px; }
 .btn-reverse.active{
-background:var(--accent-soft);
-border-color:var(--accent-strong);
-color:var(--accent-strong);
+background:var(--sky);
+border-color:var(--sky-strong);
+color:#0B4A61;
 }
-.btn-reverse.active .reverse-sub{ color:var(--accent-strong); }
 
 /* Quiz screen */
 .quiz-topline{
@@ -959,15 +976,13 @@ table.mistake-table th, table.mistake-table td{ padding:8px 6px; }
 </fieldset>
 </div>
 
-<div class="field-block">
+<div class="start-row">
+<button type="button" class="btn btn-primary" id="startBtn">テスト開始！</button>
 <button type="button" class="btn-reverse" id="reverseModeBtn" aria-pressed="false">
 <span class="reverse-icon">🔁</span>
 <span class="reverse-label">逆モード</span>
-<span class="reverse-sub">（意味から単語を選ぶ・8択）</span>
 </button>
 </div>
-
-<button type="button" class="btn btn-primary" id="startBtn">この範囲でテストを始める</button>
 </div>
 
 <div class="card gauge-card">
